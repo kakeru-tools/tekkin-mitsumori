@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3b57">
+<meta name="description" content="鉄筋径・塗装長・本数の3項目を入力するだけで、鉄筋錆止め塗装の請負金額を自動算出する見積計算ツール。">
+<meta name="robots" content="noindex,nofollow">
+<meta name="googlebot" content="noindex,nofollow">
+<title>鉄筋錆止め塗装　自動見積計算</title>
+<style>
+  :root{
+    --bg:#eef1f5; --card:#ffffff; --ink:#1c2733; --sub:#5b6b7b; --line:#dde3ea;
+    --brand:#1f3b57; --brand2:#2f5f86; --accent:#c0392b; --accentbg:#fdecea;
+    --ok:#1d7a46; --okbg:#e9f6ee; --chip:#eef3f8;
+    --radius:16px; --shadow:0 1px 3px rgba(20,40,60,.08),0 6px 24px rgba(20,40,60,.06);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{font-size:16px}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+    line-height:1.55; -webkit-text-size-adjust:100%;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 40px) env(safe-area-inset-left);
+  }
+  .wrap{max-width:620px;margin:0 auto;padding:16px}
+  header.top{padding:6px 2px 14px}
+  header.top h1{font-size:1.22rem;margin:0 0 4px;letter-spacing:.02em}
+  header.top p{margin:0;color:var(--sub);font-size:.82rem}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 16px;overflow:hidden}
+  .card .hd{padding:12px 16px;font-weight:700;font-size:.95rem;border-bottom:1px solid var(--line);background:#f7f9fc;display:flex;align-items:center;gap:8px}
+  .card .bd{padding:14px 16px}
+
+  /* segmented mode toggle */
+  .seg{display:flex;background:var(--chip);border-radius:999px;padding:4px;gap:4px;margin:0 0 16px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--sub);font-weight:700;font-size:.92rem;
+    padding:11px 8px;border-radius:999px;cursor:pointer;transition:.15s}
+  .seg button.on{background:var(--brand);color:#fff;box-shadow:0 2px 6px rgba(31,59,87,.25)}
+
+  /* inputs */
+  .field{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .field:last-child{border-bottom:0}
+  .field label{flex:0 0 38%;font-size:.92rem;font-weight:600}
+  .field .ctrl{flex:1 1 auto;display:flex;align-items:center;gap:8px;justify-content:flex-end;min-width:160px}
+  .field .note{flex-basis:100%;font-size:.72rem;color:var(--sub);margin:-2px 0 0}
+  input[type=number],select{
+    font:inherit;font-size:1rem;color:var(--ink);background:#fff;border:1.5px solid #c7d0db;border-radius:10px;
+    padding:10px 12px;width:100%;max-width:170px;text-align:right;-moz-appearance:textfield}
+  select{text-align:left;max-width:200px}
+  input:focus,select:focus{outline:none;border-color:var(--brand2);box-shadow:0 0 0 3px rgba(47,95,134,.15)}
+  .unit{color:var(--sub);font-size:.85rem;min-width:42px;text-align:left;white-space:nowrap}
+
+  /* summary */
+  .summary{background:linear-gradient(160deg,#284f73,#1b3147);color:#fff;border:0}
+  .summary .bd{padding:18px 16px}
+  .sm-label{font-size:.82rem;opacity:.85;letter-spacing:.03em}
+  .sm-total{font-size:2.5rem;font-weight:800;line-height:1.1;margin:2px 0 2px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+  .sm-total small{font-size:1rem;font-weight:600;opacity:.9;margin-left:4px}
+  .sm-sub{font-size:.86rem;opacity:.9;font-variant-numeric:tabular-nums}
+  .sm-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px}
+  .sm-grid .it{background:rgba(255,255,255,.10);border-radius:12px;padding:10px 8px;text-align:center}
+  .sm-grid .it .k{font-size:.7rem;opacity:.85;display:block;margin-bottom:3px}
+  .sm-grid .it .v{font-size:1.05rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .sm-grid .it .v small{font-size:.66rem;font-weight:600;opacity:.85;margin-left:2px}
+
+  /* detail rows */
+  details.sec{margin:0 0 12px}
+  details.sec>summary{list-style:none;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:13px 16px;font-weight:700;font-size:.92rem;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow)}
+  details.sec>summary::-webkit-details-marker{display:none}
+  details.sec>summary .chev{color:var(--sub);transition:.2s;font-size:.8rem}
+  details.sec[open]>summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+  details.sec[open]>summary .chev{transform:rotate(180deg)}
+  .sec-bd{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:4px 16px 10px}
+  .row{display:flex;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
+  .row:last-child{border-bottom:0}
+  .row .rk{flex:1;font-size:.86rem}
+  .row .rk .frm{display:block;color:var(--sub);font-size:.72rem;margin-top:2px}
+  .row .rv{flex:0 0 auto;text-align:right;font-weight:700;font-size:.96rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .row .rv small{font-size:.72rem;color:var(--sub);font-weight:600;margin-left:3px}
+  .row.em .rv{color:var(--brand)}
+  .row.em{background:#f4f8fc;margin:0 -16px;padding-left:16px;padding-right:16px}
+  .row.total .rv{color:var(--accent);font-size:1.12rem}
+  .row.total{background:var(--accentbg);margin:0 -16px;padding:12px 16px}
+
+  /* §6 editable */
+  .efield{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .efield:last-child{border-bottom:0}
+  .efield label{flex:1;font-size:.85rem}
+  .efield label small{display:block;color:var(--sub);font-size:.7rem;font-weight:400}
+  .efield input{max-width:120px;font-size:.95rem;padding:8px 10px}
+  .efield .ro{flex:0 0 auto;min-width:120px;text-align:right;color:var(--sub);font-weight:700;font-variant-numeric:tabular-nums}
+  .efield .u{flex:0 0 52px;font-size:.78rem;color:var(--sub)}
+  .resetbtn{margin-top:12px;width:100%;border:1.5px solid #c7d0db;background:#fff;color:var(--brand);font:inherit;font-weight:700;
+    padding:11px;border-radius:10px;cursor:pointer}
+  .resetbtn:active{background:#f0f4f8}
+
+  /* §7 master */
+  table.master{width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+  table.master th,table.master td{border:1px solid var(--line);padding:7px 6px;text-align:center}
+  table.master th{background:#f2f6fa;font-weight:700}
+  table.master td.lbl{font-weight:700;background:#fafbfd}
+  .lock{font-size:.74rem;color:var(--sub);margin:0 0 10px;display:flex;align-items:center;gap:6px}
+
+  .actions{display:flex;gap:10px;margin:4px 0 18px}
+  .actions button{flex:1;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;cursor:pointer}
+  .btn-print{background:var(--brand);color:#fff}
+  .btn-share{background:#fff;color:var(--brand);border:1.5px solid #c7d0db}
+
+  footer{color:var(--sub);font-size:.74rem;text-align:center;padding:8px 4px 4px;line-height:1.6}
+
+  @media (max-width:380px){
+    .field label{flex-basis:38%}
+    .sm-total{font-size:2.1rem}
+    .sm-grid .it .v{font-size:.95rem}
+  }
+  @media print{
+    body{background:#fff;padding:0}
+    .seg,.actions,.lock .x,details.sec>summary .chev{display:none!important}
+    details.sec{break-inside:avoid}
+    details.sec:not([open]) .sec-bd{display:block!important}
+    details.sec .sec-bd{display:block!important}
+    .card,details.sec>summary,.sec-bd{box-shadow:none}
+    .summary{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>鉄筋錆止め塗装　自動見積計算</h1>
+    <p>径・塗装長・本数の3項目を入力 → 全費目を自動算出<br>（基準：参考案件 D10ウマ筋1,500本 = 22.21m² ÷ 16時間）</p>
+  </header>
+
+  <div class="seg" role="tablist">
+    <button id="modeA" class="on" type="button">人日で見る</button>
+    <button id="modeB" type="button">分単価で見る</button>
+  </div>
+
+  <!-- 入力 -->
+  <section class="card">
+    <div class="hd">① 案件入力（3か所だけ）</div>
+    <div class="bd">
+      <div class="field">
+        <label for="dia">鉄筋径</label>
+        <div class="ctrl">
+          <select id="dia"></select>
+        </div>
+        <div class="note">▼ 規格から選択（D10〜D41）</div>
+      </div>
+      <div class="field">
+        <label for="len">1本あたり塗装長</label>
+        <div class="ctrl">
+          <input id="len" type="number" inputmode="decimal" min="0" step="1" value="500">
+          <span class="unit">mm/本</span>
+        </div>
+        <div class="note">ウマ筋例：足165×2＋立上り50×2＝430</div>
+      </div>
+      <div class="field">
+        <label for="cnt">本数</label>
+        <div class="ctrl">
+          <input id="cnt" type="number" inputmode="numeric" min="0" step="1" value="1500">
+          <span class="unit">本</span>
+        </div>
+        <div class="note">総本数を入力</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- サマリー -->
+  <section class="card summary">
+    <div class="bd">
+      <div class="sm-label">請負金額（税込）／提示額</div>
+      <div class="sm-total" id="sTotal">¥0<small>円</small></div>
+      <div class="sm-sub">税抜 <b id="sNet">¥0</b> ＋ 消費税 <b id="sTax">¥0</b></div>
+      <div class="sm-grid">
+        <div class="it"><span class="k">総塗装面積</span><span class="v" id="sArea">0<small>m²</small></span></div>
+        <div class="it"><span class="k" id="sKpiK">必要人日</span><span class="v" id="sKpiV">0<small>人日</small></span></div>
+        <div class="it"><span class="k" id="sUnitK">本単価</span><span class="v" id="sUnitV">¥0<small>/本</small></span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="btn-print" type="button" onclick="window.print()">印刷 / PDF保存</button>
+    <button class="btn-share" type="button" id="shareBtn">URLを共有</button>
+  </div>
+
+  <!-- §2 -->
+  <details class="sec">
+    <summary>② 鉄筋仕様（自動取得）<span class="chev">▼</span></summary>
+    <div class="sec-bd" id="sec2"></div>
+  </details>
+
+  <!-- §3 -->
+  <details class="sec">
+    <summary>③ 工数・塗料量<span class="chev">▼</span></summary>
+    <div class="sec-bd" id="sec3"></div>
+  </details>
+
+  <!-- §4 -->
+  <details class="sec" open>
+    <summary>④ 原価積上げ・請負金額<span class="chev">▼</span></summary>
+    <div class="sec-bd" id="sec4"></div>
+  </details>
+
+  <!-- §5 -->
+  <details class="sec">
+    <summary>⑤ 単価換算<span class="chev">▼</span></summary>
+    <div class="sec-bd" id="sec5"></div>
+  </details>
+
+  <!-- §6 -->
+  <details class="sec">
+    <summary>⑥ 前提条件（編集可・全計算に連動）<span class="chev">▼</span></summary>
+    <div class="sec-bd">
+      <div id="sec6"></div>
+      <button class="resetbtn" type="button" id="resetBtn">標準値に戻す</button>
+    </div>
+  </details>
+
+  <!-- §7 -->
+  <details class="sec">
+    <summary>⑦ 径マスタ（径→公称径の参照表）<span class="chev">▼</span></summary>
+    <div class="sec-bd">
+      <p class="lock">🔒 <span>この表は参照専用です（計算の基礎値）。</span></p>
+      <table class="master">
+        <thead><tr><th>径</th><th>公称径(mm)</th><th>径</th><th>公称径(mm)</th></tr></thead>
+        <tbody id="masterBody"></tbody>
+      </table>
+    </div>
+  </details>
+
+  <footer>
+    本ツールは概算見積です。実際のご契約金額は現地条件・数量確定により変動します。<br>
+    計算式・前提条件は元の見積計算表（Excel）と同一です。
+  </footer>
+
+</div>
+
+<script>
+"use strict";
+
+/* ===== 径マスタ（径→公称径 mm）===== */
+const MASTER = [
+  ["D10",9.53],["D13",12.7],["D16",15.9],["D19",19.1],["D22",22.2],["D25",25.4],
+  ["D29",28.6],["D32",31.8],["D35",34.9],["D38",38.1],["D41",41.3]
+];
+const MASTER_MAP = Object.fromEntries(MASTER);
+
+/* ===== 前提条件 標準値（§6）===== */
+const DEFAULTS = {
+  paintCanPrice: 10500,   // 塗料単価 円/缶
+  canCap:        16,      // 缶容量 kg/缶
+  consumeRate:   0.72,    // 実消費率 kg/m²
+  laborDay:      18000,   // 労務単価 円/人日
+  hoursPerDay:   8,       // 1日労働時間
+  toolDay:       1500,    // 道具単価 円/人日
+  productivity:  22.21/16,// 生産性 m²/時間 (=1.388125)
+  overhead:      0.25,    // 諸経費・利益率
+  ribCorr:       1.15     // 節(リブ)補正
+};
+let K = Object.assign({}, DEFAULTS);
+
+/* ===== 計算（Excelの数式と同一・全段フル精度）===== */
+function calc(dia, len, cnt){
+  const nominal = MASTER_MAP[dia] ?? 0;                       // D22 公称径
+  const surf1   = Math.PI * nominal * len * K.ribCorr / 100;  // D23 cm²/本
+  const area    = surf1 * cnt / 10000;                        // D24 m²
+  const paintKg = area * K.consumeRate;                       // D28 kg
+  const cans    = Math.ceil(paintKg / K.canCap || 0);         // D29 缶 ROUNDUP
+  const hours   = area / K.productivity;                      // D30 時間
+  const minutes = hours * 60;                                 // D31 分
+  const daysTh  = hours / K.hoursPerDay;                      // D32 人日(理論)
+  const days    = Math.ceil(daysTh / 0.5) * 0.5;             // D33 人日(実務) CEILING0.5
+  const hourly  = K.laborDay / K.hoursPerDay;                 // D62 時給
+  const toolHr  = K.toolDay / K.hoursPerDay;                  // D64 時間道具費
+  const cPaintKg= paintKg * K.paintCanPrice / K.canCap;       // D37 塗料費(kg)
+  const cPaintCan= cans * K.paintCanPrice;                    // D38 塗料費(缶/参考)
+  const cLaborHr= hours * hourly;                             // D39 労務費(時間)
+  const cLaborDay= days * K.laborDay;                         // D40 労務費(人日/参考)
+  const cTool   = hours * toolHr;                             // D41 道具費(時間)
+  const direct  = cPaintKg + cLaborHr + cTool;               // D42 直接費小計
+  const ohd     = direct * K.overhead;                        // D43 諸経費・利益
+  const net     = direct + ohd;                               // D44 税抜
+  const tax     = net * 0.1;                                  // D45 消費税
+  const total   = net + tax;                                  // D46 税込
+  const perBar  = cnt ? net / cnt : 0;                        // D50 本単価
+  const per10   = len ? perBar / len * 100 : 0;               // D51 10cm単価
+  const perM    = len ? perBar / len * 1000 : 0;              // D52 m単価
+  const perM2   = area ? net / area : 0;                      // D53 m²単価
+  const perMin  = minutes ? net / minutes : 0;                // 分単価 D44/D31
+  return {nominal,surf1,area,paintKg,cans,hours,minutes,daysTh,days,hourly,toolHr,
+    cPaintKg,cPaintCan,cLaborHr,cLaborDay,cTool,direct,ohd,net,tax,total,perBar,per10,perM,perM2,perMin};
+}
+
+/* ===== 表示フォーマット ===== */
+function rnd(x,dp){ const f=Math.pow(10,dp); return Math.round((x+Number.EPSILON*Math.sign(x))*f)/f; }
+function grp(s){ return s.replace(/\B(?=(\d{3})+(?!\d))/g,","); }
+function nF(x,dp,comma){ if(!isFinite(x))x=0; const r=rnd(x,dp); let s=dp>0?Math.abs(r).toFixed(dp):String(Math.round(Math.abs(r)));
+  let p=s.split("."); p[0]=comma?grp(p[0]):p[0]; return (r<0?"-":"")+p.join("."); }
+function yen(x,dp){ if(!isFinite(x))x=0; const r=rnd(x,dp); let s=dp>0?Math.abs(r).toFixed(dp):String(Math.round(Math.abs(r)));
+  let p=s.split("."); p[0]=grp(p[0]); return (r<0?"-":"")+"¥"+p.join("."); }
+function pct(x,dp){ return nF(x*100,dp,false)+"%"; }
+
+/* ===== 明細セクション定義 ===== */
+const SECTIONS = {
+  sec2:[
+    ["公称径", r=>nF(r.nominal,2), "mm", "径マスタから自動取得"],
+    ["1本あたり塗装表面積", r=>nF(r.surf1,2), "cm²/本", "π × 径 × 塗装長 × 節補正 ÷ 100"],
+    ["総塗装面積", r=>nF(r.area,3), "m²", "1本表面積 × 本数 ÷ 10,000", "em"],
+  ],
+  sec3:[
+    ["必要塗料量", r=>nF(r.paintKg,2), "kg", "総面積 × 実消費率"],
+    ["必要缶数（端数切上）", r=>nF(r.cans,0), "缶", "ROUNDUP(必要量 ÷ 缶容量)"],
+    ["必要工数", r=>nF(r.hours,2), "時間", "総面積 ÷ 生産性"],
+    ["必要工数（分換算）", r=>nF(r.minutes,0,true), "分", "時間 × 60"],
+    ["必要人日（理論値）", r=>nF(r.daysTh,2), "人日", "必要時間 ÷ 1日労働時間"],
+    ["必要人日（実務／0.5日単位切上）", r=>nF(r.days,1), "人日", "半日単位で繰上げ", "em"],
+  ],
+  sec4:[
+    ["塗料費（kg按分）", r=>yen(r.cPaintKg,0), "円", "必要量 × 缶単価 ÷ 缶容量"],
+    ["塗料費（缶単位購入時／参考）", r=>yen(r.cPaintCan,0), "円", "必要缶数 × 缶単価"],
+    ["労務費（時間ベース）", r=>yen(r.cLaborHr,0), "円", "必要時間 × 時給"],
+    ["労務費（切上人日ベース／参考）", r=>yen(r.cLaborDay,0), "円", "切上人日 × 労務単価"],
+    ["道具・消耗品費（時間ベース）", r=>yen(r.cTool,0), "円", "必要時間 × 時間道具費"],
+    ["直接費 小計", r=>yen(r.direct,0), "円", "塗料(按分)＋労務(時間)＋道具(時間)", "em"],
+    ["諸経費・利益（+25%）", r=>yen(r.ohd,0), "円", "直接費小計 × 諸経費率"],
+    ["請負金額（税抜）", r=>yen(r.net,0), "円", "直接費 ＋ 諸経費利益", "em"],
+    ["消費税（10%）", r=>yen(r.tax,0), "円", "税抜 × 10%"],
+    ["請負金額（税込）", r=>yen(r.total,0), "円", "税抜 ＋ 消費税", "total"],
+  ],
+  sec5:[
+    ["本単価", r=>yen(r.perBar,1), "円/本", "税抜 ÷ 本数"],
+    ["10cm単価", r=>yen(r.per10,2), "円/10cm", "本単価 ÷ 塗装長 × 100"],
+    ["m単価", r=>yen(r.perM,0), "円/m", "本単価 ÷ 塗装長 × 1000"],
+    ["m²単価（参考）", r=>yen(r.perM2,0), "円/m²", "税抜 ÷ 総面積"],
+    ["分単価", r=>yen(r.perMin,1), "円/分", "税抜 ÷ 労務時間(分)"],
+  ]
+};
+
+/* ===== §6 前提条件 編集フィールド定義 ===== */
+const PARAMS = [
+  ["paintCanPrice","塗料単価","1液油性錆止 16kg缶 市場平均","円/缶",0,"yen0"],
+  ["canCap","缶容量","一斗缶／16kg級","kg/缶",2,"n2"],
+  ["consumeRate","実消費率","参考案件 1缶=22.21m² から逆算","kg/m²",3,"n3"],
+  ["laborDay","労務単価","自社基準","円/人日",0,"yen0"],
+  ["hoursPerDay","1日労働時間","1日8時間労働","時間/日",1,"n1"],
+  ["toolDay","道具単価","刷毛・ローラー・シンナー・ウエス・養生","円/人日",0,"yen0"],
+  ["productivity","生産性","参考案件 22.21m² ÷ 16時間","m²/時間",6,"n3"],
+  ["overhead","諸経費・利益率","一般請負乗率（+25%）","",4,"pct"],
+  ["ribCorr","節（リブ）補正","鉄筋の節による実表面積増（+15%）","",2,"n2"],
+];
+/* §6 派生表示（読み取り専用）*/
+const DERIVED = [
+  ["時給","労務単価 ÷ 1日労働時間","円/時間",()=>yen(K.laborDay/K.hoursPerDay,1)],
+  ["時間あたり道具費","道具単価 ÷ 1日労働時間","円/時間",()=>yen(K.toolDay/K.hoursPerDay,1)],
+];
+
+let mode = "A"; // A=人日 / B=分単価
+
+/* ===== 初期描画 ===== */
+function buildStatic(){
+  // 鉄筋径 dropdown
+  const sel=document.getElementById("dia");
+  MASTER.forEach(([code])=>{ const o=document.createElement("option"); o.value=code; o.textContent=code; sel.appendChild(o); });
+  sel.value="D10";
+
+  // §7 master table
+  const tb=document.getElementById("masterBody");
+  const half=Math.ceil(MASTER.length/2);
+  for(let i=0;i<half;i++){
+    const L=MASTER[i], R=MASTER[i+half];
+    const tr=document.createElement("tr");
+    tr.innerHTML = `<td class="lbl">${L[0]}</td><td>${L[1].toFixed(2)}</td>`+
+      (R?`<td class="lbl">${R[0]}</td><td>${R[1].toFixed(2)}</td>`:`<td></td><td></td>`);
+    tb.appendChild(tr);
+  }
+
+  // §6 editable fields
+  const s6=document.getElementById("sec6");
+  PARAMS.forEach(p=>{
+    const [key,label,note,unit,step] = p;
+    const div=document.createElement("div"); div.className="efield";
+    const val = key==="overhead" ? (K[key]*100) : K[key];
+    const stepAttr = step>0 ? `step="${Math.pow(10,-step)}"` : `step="1"`;
+    div.innerHTML = `<label>${label}<small>${note}</small></label>`+
+      `<input type="number" inputmode="decimal" data-k="${key}" ${stepAttr} value="${trimNum(val)}">`+
+      `<span class="u">${unit}</span>`;
+    s6.appendChild(div);
+  });
+  DERIVED.forEach(d=>{
+    const div=document.createElement("div"); div.className="efield";
+    div.innerHTML=`<label>${d[0]}<small>${d[1]}</small></label><span class="ro" data-d="${d[0]}">—</span><span class="u">${d[2]}</span>`;
+    s6.appendChild(div);
+  });
+}
+function trimNum(v){ // きれいな初期表示
+  if(Math.abs(v-Math.round(v))<1e-9) return String(Math.round(v));
+  return String(parseFloat(v.toPrecision(8)));
+}
+
+/* ===== 明細描画 ===== */
+function renderSection(id, rows, r){
+  const host=document.getElementById(id);
+  host.innerHTML = rows.map(([label,fn,unit,frm,cls])=>{
+    const c = cls?` ${cls}`:"";
+    return `<div class="row${c}"><div class="rk">${label}<span class="frm">${frm}</span></div>`+
+      `<div class="rv">${fn(r)}<small>${unit}</small></div></div>`;
+  }).join("");
+}
+
+/* ===== 全更新 ===== */
+function update(){
+  const dia=document.getElementById("dia").value;
+  const len=parseFloat(document.getElementById("len").value)||0;
+  const cnt=parseFloat(document.getElementById("cnt").value)||0;
+  const r=calc(dia,len,cnt);
+
+  // サマリー
+  document.getElementById("sTotal").innerHTML = yen(r.total,0)+'<small>円</small>';
+  document.getElementById("sNet").textContent = yen(r.net,0);
+  document.getElementById("sTax").textContent = yen(r.tax,0);
+  document.getElementById("sArea").innerHTML  = nF(r.area,3)+'<small>m²</small>';
+  if(mode==="A"){
+    document.getElementById("sKpiK").textContent="必要人日";
+    document.getElementById("sKpiV").innerHTML = nF(r.days,1)+'<small>人日</small>';
+    document.getElementById("sUnitK").textContent="本単価";
+    document.getElementById("sUnitV").innerHTML = yen(r.perBar,1)+'<small>/本</small>';
+  }else{
+    document.getElementById("sKpiK").textContent="労務時間";
+    document.getElementById("sKpiV").innerHTML = nF(r.minutes,0,true)+'<small>分</small>';
+    document.getElementById("sUnitK").textContent="分単価";
+    document.getElementById("sUnitV").innerHTML = yen(r.perMin,1)+'<small>/分</small>';
+  }
+
+  // 明細
+  renderSection("sec2",SECTIONS.sec2,r);
+  renderSection("sec3",SECTIONS.sec3,r);
+  renderSection("sec4",SECTIONS.sec4,r);
+  renderSection("sec5",SECTIONS.sec5,r);
+
+  // §6 派生
+  document.querySelectorAll("[data-d]").forEach(el=>{
+    const name=el.getAttribute("data-d");
+    const d=DERIVED.find(x=>x[0]===name); if(d) el.textContent=d[3]();
+  });
+}
+
+/* ===== §6 入力反映 ===== */
+function readParams(){
+  document.querySelectorAll("#sec6 input[data-k]").forEach(inp=>{
+    const key=inp.getAttribute("data-k");
+    let v=parseFloat(inp.value);
+    if(!isFinite(v)) return;
+    K[key] = (key==="overhead") ? v/100 : v;
+  });
+}
+
+/* ===== モード切替 ===== */
+function setMode(m){
+  mode=m;
+  document.getElementById("modeA").classList.toggle("on",m==="A");
+  document.getElementById("modeB").classList.toggle("on",m==="B");
+  update();
+}
+
+/* ===== URLパラメータ（共有用） ===== */
+function loadFromURL(){
+  const q=new URLSearchParams(location.search);
+  if(q.get("dia")&&MASTER_MAP[q.get("dia")]) document.getElementById("dia").value=q.get("dia");
+  if(q.get("len")) document.getElementById("len").value=q.get("len");
+  if(q.get("cnt")) document.getElementById("cnt").value=q.get("cnt");
+  if(q.get("mode")==="B") mode="B";
+}
+function shareURL(){
+  const dia=document.getElementById("dia").value;
+  const len=document.getElementById("len").value;
+  const cnt=document.getElementById("cnt").value;
+  const u=new URL(location.href.split("?")[0]);
+  u.searchParams.set("dia",dia); u.searchParams.set("len",len);
+  u.searchParams.set("cnt",cnt); u.searchParams.set("mode",mode);
+  const url=u.toString();
+  if(navigator.share){ navigator.share({title:"鉄筋錆止め塗装 見積",url}).catch(()=>{}); }
+  else if(navigator.clipboard){ navigator.clipboard.writeText(url).then(()=>{
+    const b=document.getElementById("shareBtn"); const t=b.textContent; b.textContent="コピーしました ✓"; setTimeout(()=>b.textContent=t,1600);
+  }); }
+  else { prompt("このURLを共有してください", url); }
+}
+
+/* ===== 起動 ===== */
+buildStatic();
+loadFromURL();
+document.getElementById("modeA").onclick=()=>setMode("A");
+document.getElementById("modeB").onclick=()=>setMode("B");
+document.getElementById("shareBtn").onclick=shareURL;
+document.getElementById("resetBtn").onclick=()=>{
+  K=Object.assign({},DEFAULTS);
+  document.querySelectorAll("#sec6 input[data-k]").forEach(inp=>{
+    const key=inp.getAttribute("data-k");
+    inp.value = trimNum(key==="overhead"?DEFAULTS[key]*100:DEFAULTS[key]);
+  });
+  update();
+};
+["dia","len","cnt"].forEach(id=>{ const e=document.getElementById(id); e.addEventListener("input",update); e.addEventListener("change",update); });
+document.getElementById("sec6").addEventListener("input",()=>{ readParams(); update(); });
+setMode(mode);
+</script>
+</body>
+</html>
